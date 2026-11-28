@@ -27,17 +27,17 @@ type Item struct {
 }
 
 type State struct {
-	Options  []Item
-	Keybinds map[int32]func(*App)
-	Font     string
+	Options       []Item
+	Keybinds      map[int32]func(*App)
+	Font          string
+	SearchTerm    string
+	SelectedIndex int
 }
 
 type App struct {
 	state          *State
 	lastPressed    map[int32]keyState
-	searchTerm     string
 	prevSearchTerm string
-	selectedIndex  int
 	filtered       []Item
 	font           rl.Font
 }
@@ -46,9 +46,7 @@ func NewApp() *App {
 	a := &App{
 		state:          nil,
 		lastPressed:    map[int32]keyState{},
-		searchTerm:     "",
 		prevSearchTerm: " ",
-		selectedIndex:  0,
 		filtered:       nil,
 	}
 	rl.SetConfigFlags(rl.FlagWindowUndecorated | rl.FlagWindowTransparent)
@@ -66,14 +64,14 @@ func (a *App) Start() error {
 	for !rl.WindowShouldClose() {
 		key := rl.GetCharPressed()
 		for key > 0 {
-			a.searchTerm += string(byte(key))
+			a.state.SearchTerm += string(byte(key))
 			key = rl.GetCharPressed()
 		}
 
-		if a.prevSearchTerm != a.searchTerm {
+		if a.prevSearchTerm != a.state.SearchTerm {
 			a.filtered = []Item{}
 			for _, v := range a.state.Options {
-				if strings.Contains(strings.ToLower(v.Value), strings.ToLower(a.searchTerm)) {
+				if strings.Contains(strings.ToLower(v.Value), strings.ToLower(a.state.SearchTerm)) {
 					a.filtered = append(a.filtered, v)
 				}
 			}
@@ -93,18 +91,18 @@ func (a *App) Start() error {
 		}
 
 		if len(a.filtered) > 0 {
-			a.selectedIndex = (a.selectedIndex%len(a.filtered) + len(a.filtered)) % len(a.filtered)
+			a.state.SelectedIndex = (a.state.SelectedIndex%len(a.filtered) + len(a.filtered)) % len(a.filtered)
 		}
 
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.Color{R: 30, G: 45, B: 50, A: 200})
-		rl.DrawTextEx(a.font, a.searchTerm, rl.Vector2{X: 5, Y: 5}, 20, 0, rl.White)
+		rl.DrawTextEx(a.font, a.state.SearchTerm, rl.Vector2{X: 5, Y: 5}, 20, 0, rl.White)
 		for i, v := range a.filtered {
 			rl.DrawTextEx(a.font, v.Value, rl.Vector2{X: 5, Y: float32(5 + (i+1)*20)}, 20, 0, rl.White)
 		}
 
 		if len(a.filtered) > 0 {
-			rl.DrawRectangle(5, int32(5+20*(a.selectedIndex+1)), int32(rl.GetMonitorWidth(0)), 20, rl.ColorAlpha(rl.White, 0.2))
+			rl.DrawRectangle(5, int32(5+20*(a.state.SelectedIndex+1)), int32(rl.GetMonitorWidth(0)), 20, rl.ColorAlpha(rl.White, 0.2))
 		}
 
 		rl.EndDrawing()
@@ -114,15 +112,15 @@ func (a *App) Start() error {
 
 func (a *App) SetState(s *State) error {
 	a.state = s
-	a.prevSearchTerm = a.searchTerm + " "
+	a.prevSearchTerm = a.state.SearchTerm + " "
 
 	s.Keybinds[rl.KeyBackspace] = func(a *App) {
-		if len(a.searchTerm) > 0 {
-			a.searchTerm = a.searchTerm[:len(a.searchTerm)-1]
+		if len(a.state.SearchTerm) > 0 {
+			a.state.SearchTerm = a.state.SearchTerm[:len(a.state.SearchTerm)-1]
 		}
 	}
-	s.Keybinds[rl.KeyDown] = func(a *App) { a.selectedIndex++ }
-	s.Keybinds[rl.KeyUp] = func(a *App) { a.selectedIndex-- }
+	s.Keybinds[rl.KeyDown] = func(a *App) { a.state.SelectedIndex++ }
+	s.Keybinds[rl.KeyUp] = func(a *App) { a.state.SelectedIndex-- }
 
 	for i := range s.Keybinds {
 		a.lastPressed[i] = keyState{time.Now().UnixMilli(), FIRST}
@@ -142,6 +140,6 @@ func (a *App) GetSelectedKey() string {
 	if len(a.filtered) == 0 {
 		return ""
 	}
-	a.selectedIndex = (a.selectedIndex%len(a.filtered) + len(a.filtered)) % len(a.filtered)
-	return a.filtered[a.selectedIndex].Key
+	a.state.SelectedIndex = (a.state.SelectedIndex%len(a.filtered) + len(a.filtered)) % len(a.filtered)
+	return a.filtered[a.state.SelectedIndex].Key
 }
