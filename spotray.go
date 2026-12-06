@@ -77,19 +77,6 @@ func (a *App) Start() error {
 			}
 		}
 
-		for i, v := range a.state.Keybinds {
-			rn := time.Now().UnixMilli()
-			if rl.IsKeyPressed(i) {
-				a.lastPressed[i] = keyState{time: rn, d: FIRST}
-				v(a)
-			} else if rl.IsKeyDown(i) {
-				if (a.lastPressed[i].d == FIRST && a.lastPressed[i].time+500 < rn) || (a.lastPressed[i].d == REPEAT && a.lastPressed[i].time+50 < rn) {
-					a.lastPressed[i] = keyState{time: rn, d: REPEAT}
-					v(a)
-				}
-			}
-		}
-
 		if len(a.filtered) > 0 {
 			a.state.SelectedIndex = (a.state.SelectedIndex%len(a.filtered) + len(a.filtered)) % len(a.filtered)
 		}
@@ -106,6 +93,19 @@ func (a *App) Start() error {
 		}
 
 		rl.EndDrawing()
+
+		for i, v := range a.state.Keybinds {
+			rn := time.Now().UnixMilli()
+			if rl.IsKeyPressed(i) {
+				a.lastPressed[i] = keyState{time: rn, d: FIRST}
+				v(a)
+			} else if rl.IsKeyDown(i) {
+				if (a.lastPressed[i].d == FIRST && a.lastPressed[i].time+500 < rn) || (a.lastPressed[i].d == REPEAT && a.lastPressed[i].time+50 < rn) {
+					a.lastPressed[i] = keyState{time: rn, d: REPEAT}
+					v(a)
+				}
+			}
+		}
 	}
 	return nil
 }
