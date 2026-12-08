@@ -40,7 +40,7 @@ type App struct {
 	prevSearchTerm string
 	filtered       []Item
 	font           rl.Font
-	mousepos       *rl.Vector2
+	mousepos       rl.Vector2
 }
 
 func NewApp() *App {
@@ -62,7 +62,7 @@ func (a *App) Start() error {
 	if a.state == nil {
 		return errors.New("state is nil")
 	}
-	a.mousepos = new(rl.GetMousePosition())
+	a.mousepos = rl.GetMousePosition()
 	for !rl.WindowShouldClose() {
 		key := rl.GetCharPressed()
 		for key > 0 {
@@ -81,7 +81,7 @@ func (a *App) Start() error {
 
 		if len(a.filtered) > 0 {
 			if !a.mousepos.Equals(rl.GetMousePosition()) {
-				a.mousepos = new(rl.GetMousePosition())
+				a.mousepos = rl.GetMousePosition()
 				if a.mousepos.Y <= (4.9+(float32(len(a.filtered))+1)*20) && a.mousepos.Y >= 25.1 {
 					a.state.SelectedIndex = ((int(a.mousepos.Y) - 5) / 20) - 1
 				}
